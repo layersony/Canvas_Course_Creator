@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+{% block title %}Admin — Canvas Course Creator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Admin</h1>
+  <p>Manage Canvas instances, course types, and staff records.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     CANVAS INSTANCES
+════════════════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card-title">Canvas Instances</div>
+  {% if instances %}
+  <table style="margin-bottom:1.5rem;">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Base URL</th>
+        <th>Token</th>
+        <th style="width:90px; text-align:center;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in instances %}
+      <tr>
+        <td>{{ i.name }}</td>
+        <td style="font-family:'DM Mono',monospace; font-size:.82rem;">{{ i.base_url }}</td>
+        <td style="font-family:'DM Mono',monospace; font-size:.82rem; color:var(--muted);">{{ i.api_token[:8] }}…</td>
+        <td>
+          <div style="display:flex; gap:.4rem; justify-content:center;">
+            <button class="btn-icon btn-edit"
+              onclick="openEditInstance({{ i.id }}, '{{ i.name|e }}', '{{ i.base_url|e }}')"
+              title="Edit">✏</button>
+            <button class="btn-icon btn-del"
+              onclick="openDelete('instance', {{ i.id }}, '{{ i.name|e }}')"
+              title="Delete">✕</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--muted); font-size:.88rem; margin-bottom:1rem;">No instances yet.</p>
+  {% endif %}
+
+  <details>
+    <summary style="cursor:pointer; font-size:.85rem; font-weight:500; color:var(--accent); margin-bottom:.85rem;">+ Add Canvas Instance</summary>
+    <form method="POST" action="{{ url_for('main.admin_add_instance') }}" style="margin-top:.75rem;">
+      <div class="form-grid">
+        <div class="field">
+          <label>Display Name</label>
+          <input type="text" name="name" placeholder="e.g. Production" required />
+        </div>
+        <div class="field">
+          <label>Base URL</label>
+          <input type="url" name="base_url" placeholder="https://yourschool.instructure.com" required />
+        </div>
+        <div class="field">
+          <label>API Token</label>
+          <input type="password" name="api_token" placeholder="Canvas admin API token" required />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Add Instance</button>
+    </form>
+  </details>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     COURSE TYPES
+════════════════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card-title">Course Types</div>
+  {% if course_types %}
+  <table style="margin-bottom:1.5rem;">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Duration</th>
+        <th>Blueprint Course ID</th>
+        <th style="width:90px; text-align:center;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ct in course_types %}
+      <tr>
+        <td>{{ ct.name }}</td>
+        <td><span class="badge badge-blue">{{ ct.duration_weeks }} weeks</span></td>
+        <td style="font-family:'DM Mono',monospace; font-size:.82rem;">{{ ct.blueprint_course_id }}</td>
+        <td>
+          <div style="display:flex; gap:.4rem; justify-content:center;">
+            <button class="btn-icon btn-edit"
+              onclick="openEditCourseType({{ ct.id }}, '{{ ct.name|e }}', {{ ct.duration_weeks }}, '{{ ct.blueprint_course_id|e }}')"
+              title="Edit">✏</button>
+            <button class="btn-icon btn-del"
+              onclick="openDelete('course_type', {{ ct.id }}, '{{ ct.name|e }}')"
+              title="Delete">✕</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--muted); font-size:.88rem; margin-bottom:1rem;">No course types yet.</p>
+  {% endif %}
+
+  <details>
+    <summary style="cursor:pointer; font-size:.85rem; font-weight:500; color:var(--accent); margin-bottom:.85rem;">+ Add Course Type</summary>
+    <form method="POST" action="{{ url_for('main.admin_add_course_type') }}" style="margin-top:.75rem;">
+      <div class="form-grid">
+        <div class="field">
+          <label>Course Type Name</label>
+          <input type="text" name="name" placeholder="e.g. Software Engineering Full Time" required />
+        </div>
+        <div class="field">
+          <label>Duration (weeks)</label>
+          <input type="number" name="duration_weeks" placeholder="e.g. 32" min="1" required />
+        </div>
+        <div class="field">
+          <label>Blueprint Course ID (Canvas)</label>
+          <input type="text" name="blueprint_course_id" placeholder="Canvas course ID of the blueprint" required />
+          <span class="field-hint">Find this in the Canvas course URL: /courses/<strong>12345</strong></span>
+        </div>
+        <div class="field">
+          <label>Course Instance</label>
+          <select name="course_instance" id="course_instance">
+            <option value="">-- Select --</option>
+
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Add Course Type</button>
+    </form>
+  </details>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     STAFF
+════════════════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card-title">Staff</div>
+  {% if staff_list %}
+  <table style="margin-bottom:1.5rem;">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Canvas User ID</th>
+        <th>Status</th>
+        <th style="width:90px; text-align:center;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in staff_list %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td style="font-size:.83rem; color:var(--muted);">{{ s.email }}</td>
+        <td><span class="badge badge-blue">{{ s.role }}</span></td>
+        <td style="font-family:'DM Mono',monospace; font-size:.82rem;">
+          {% if s.canvas_user_id %}{{ s.canvas_user_id }}
+          {% else %}<span style="color:var(--warn);">⚠ not set</span>{% endif %}
+        </td>
+        <td>
+          {% if s.is_active %}
+            <span style="color:var(--accent2); font-size:.82rem; font-weight:500;">● Active</span>
+          {% else %}
+            <span style="color:var(--danger); font-size:.82rem; font-weight:500;">● Inactive</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex; gap:.4rem; justify-content:center;">
+            <button class="btn-icon btn-edit"
+              onclick="openEditStaff({{ s.id }}, '{{ s.name|e }}', '{{ s.email|e }}', '{{ s.canvas_user_id or '' }}', '{{ s.role|e }}', {{ 1 if s.is_active else 0 }})"
+              title="Edit">✏</button>
+            <button class="btn-icon btn-del"
+              onclick="openDelete('staff', {{ s.id }}, '{{ s.name|e }}')"
+              title="Delete">✕</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--muted); font-size:.88rem; margin-bottom:1rem;">No staff yet.</p>
+  {% endif %}
+
+  <details>
+    <summary style="cursor:pointer; font-size:.85rem; font-weight:500; color:var(--accent); margin-bottom:.85rem;">+ Add Staff Member</summary>
+    <form method="POST" action="{{ url_for('main.admin_add_staff') }}" style="margin-top:.75rem;">
+      <div class="form-grid">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" name="name" placeholder="e.g. Jane Smith" required />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" name="email" placeholder="jane@institution.edu" required />
+        </div>
+        <div class="field">
+          <label>Canvas User ID</label>
+          <input type="text" name="canvas_user_id" placeholder="Canvas numeric user ID" />
+          <span class="field-hint">Required for enrolment. Find in Canvas Admin → People.</span>
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <input type="text" name="role" value="Pod Lead" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Add Staff</button>
+    </form>
+  </details>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════════ -->
+
+<!-- Edit Instance Modal -->
+<div class="modal-overlay" id="modal-instance" onclick="closeModal('modal-instance')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span>Edit Canvas Instance</span>
+      <button class="modal-close" onclick="closeModal('modal-instance')">✕</button>
+    </div>
+    <form method="POST" id="form-instance">
+      <div class="form-grid">
+        <div class="field">
+          <label>Display Name</label>
+          <input type="text" name="name" id="ei-name" required />
+        </div>
+        <div class="field">
+          <label>Base URL</label>
+          <input type="url" name="base_url" id="ei-url" required />
+        </div>
+        <div class="field">
+          <label>API Token</label>
+          <input type="password" name="api_token" id="ei-token" placeholder="Leave blank to keep current token" />
+          <span class="field-hint">Leave blank to keep the existing token unchanged.</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-instance')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Course Type Modal -->
+<div class="modal-overlay" id="modal-course-type" onclick="closeModal('modal-course-type')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span>Edit Course Type</span>
+      <button class="modal-close" onclick="closeModal('modal-course-type')">✕</button>
+    </div>
+    <form method="POST" id="form-course-type">
+      <div class="form-grid">
+        <div class="field">
+          <label>Course Type Name</label>
+          <input type="text" name="name" id="ect-name" required />
+        </div>
+        <div class="field">
+          <label>Duration (weeks)</label>
+          <input type="number" name="duration_weeks" id="ect-weeks" min="1" required />
+        </div>
+        <div class="field">
+          <label>Blueprint Course ID</label>
+          <input type="text" name="blueprint_course_id" id="ect-blueprint" required />
+        </div>
+        <div class="field">
+          <label>Course Instance</label>
+          <input type="text" name="course_instance" id="ect-courseinstance" required />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-course-type')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Staff Modal -->
+<div class="modal-overlay" id="modal-staff" onclick="closeModal('modal-staff')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span>Edit Staff Member</span>
+      <button class="modal-close" onclick="closeModal('modal-staff')">✕</button>
+    </div>
+    <form method="POST" id="form-staff">
+      <div class="form-grid">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" name="name" id="es-name" required />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" name="email" id="es-email" required />
+        </div>
+        <div class="field">
+          <label>Canvas User ID</label>
+          <input type="text" name="canvas_user_id" id="es-canvas-id" />
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <input type="text" name="role" id="es-role" />
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select name="is_active" id="es-active">
+            <option value="1">Active</option>
+            <option value="0">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-staff')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="modal-delete" onclick="closeModal('modal-delete')">
+  <div class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span style="color:var(--danger);">⚠ Confirm Delete</span>
+      <button class="modal-close" onclick="closeModal('modal-delete')">✕</button>
+    </div>
+    <p id="delete-msg" style="font-size:.9rem; color:var(--muted); margin-bottom:1.5rem; line-height:1.6;"></p>
+    <form method="POST" id="form-delete">
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-delete')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     STYLES + SCRIPTS
+════════════════════════════════════════════════════════ -->
+<style>
+  .btn-icon {
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: .85rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .btn-edit:hover { background: rgba(79,142,247,.15); border-color: var(--accent); color: var(--accent); }
+  .btn-del:hover  { background: rgba(247,111,111,.15); border-color: var(--danger); color: var(--danger); }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.65);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+    padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    width: 100%; max-width: 560px;
+    animation: slideUp .18s ease;
+  }
+  .modal-sm { max-width: 420px; }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.25rem;
+    font-weight: 600; font-size: 1rem;
+  }
+  .modal-close {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: .25rem .4rem;
+    border-radius: 4px; line-height: 1; transition: color .15s;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-actions {
+    display: flex; gap: .75rem; margin-top: 1.25rem;
+  }
+</style>
+
+<script>
+  const URLS = {
+    instance: { 
+      update: id => `/admin/instances/${id}/update`,    
+      delete: id => `/admin/instances/${id}/delete` 
+    },
+    course_type: { 
+      update: id => `/admin/course-types/${id}/update`, 
+      delete: id => `/admin/course-types/${id}/delete` 
+    },
+    staff: { 
+      update: id => `/admin/staff/${id}/update`,        
+      delete: id => `/admin/staff/${id}/delete` 
+    },
+  };
+
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openEditInstance(id, name, url) {
+    document.getElementById('ei-name').value  = name;
+    document.getElementById('ei-url').value   = url;
+    document.getElementById('ei-token').value = '';
+    document.getElementById('form-instance').action = URLS.instance.update(id);
+    openModal('modal-instance');
+  }
+
+  function openEditCourseType(id, name, weeks, blueprint) {
+    document.getElementById('ect-name').value      = name;
+    document.getElementById('ect-weeks').value     = weeks;
+    document.getElementById('ect-blueprint').value = blueprint;
+    document.getElementById('form-course-type').action = URLS.course_type.update(id);
+    openModal('modal-course-type');
+  }
+
+  function openEditStaff(id, name, email, canvasId, role, isActive) {
+    document.getElementById('es-name').value      = name;
+    document.getElementById('es-email').value     = email;
+    document.getElementById('es-canvas-id').value = canvasId;
+    document.getElementById('es-role').value      = role;
+    document.getElementById('es-active').value    = String(isActive);
+    document.getElementById('form-staff').action  = URLS.staff.update(id);
+    openModal('modal-staff');
+  }
+
+  function openDelete(type, id, label) {
+    const labels = { instance: 'Canvas Instance', course_type: 'Course Type', staff: 'Staff Member' };
+    document.getElementById('delete-msg').textContent =`Are you sure you want to delete the ${labels[type]} "${label}"? This cannot be undone.`;
+    document.getElementById('form-delete').action = URLS[type].delete(id);
+    openModal('modal-delete');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ['modal-instance','modal-course-type','modal-staff','modal-delete'].forEach(closeModal);
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const select = document.getElementById("course_instance");
+
+    fetch("/api/canvasinstances")
+      .then(response => response.json())
+      .then(data => {
+        data.forEach(instance => {
+          const option = document.createElement("option");
+          option.value = instance.id;
+          option.textContent = instance.name;
+          select.appendChild(option);
+        });
+      })
+      .catch(error => {
+        console.error("Error loading instances:", error);
+      });
+    }
+  );
+</script>
+{% endblock %}

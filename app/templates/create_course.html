@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Create Course — Canvas Course Creator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Create New Course</h1>
+  <p>Fill in the details below. Sub-account and Enrolment Term are fetched live from the selected Canvas instance.</p>
+</div>
+
+<!-- Step indicator -->
+<div class="steps">
+  <div class="step active"><div class="step-num">1</div> Course Details</div>
+  <div class="step-line"></div>
+  <div class="step"><div class="step-num">2</div> Blueprint &amp; Section</div>
+  <div class="step-line"></div>
+  <div class="step"><div class="step-num">3</div> Pod Lead</div>
+  <div class="step-line"></div>
+  <div class="step"><div class="step-num">4</div> Confirm</div>
+</div>
+
+<form method="POST" action="{{ url_for('main.create_course') }}" id="courseForm">
+
+  <!-- ── Step 1: Canvas Instance ── -->
+  <div class="card" id="section-instance">
+    <div class="card-title">Canvas Instance</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="instance_id">Canvas Instance *</label>
+        <select name="instance_id" id="instance_id" required>
+          <option value="">— Select instance —</option>
+          {% for inst in instances %}
+          <option value="{{ inst.id }}">{{ inst.name }} ({{ inst.base_url }})</option>
+          {% endfor %}
+        </select>
+        {% if not instances %}
+        <span class="field-hint" style="color:var(--warn);">⚠ No instances configured. <a href="{{ url_for('main.admin') }}" style="color:var(--accent);">Add one in Admin →</a></span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 2: Course Details ── -->
+  <div class="card">
+    <div class="card-title">Course Details</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="course_name">Course Name *</label>
+        <input type="text" name="course_name" id="course_name" placeholder="e.g. Software Engineering Cohort 12" required />
+      </div>
+      <div class="field">
+        <label for="reference_code">Reference Code *</label>
+        <input type="text" name="reference_code" id="reference_code" placeholder="e.g. SE-FT-C12" required />
+      </div>
+      <div class="field">
+        <label for="sub_account_id">Sub-Account *</label>
+        <select name="sub_account_id" id="sub_account_id" required disabled>
+          <option value="">— Select an instance first —</option>
+        </select>
+        <span class="field-hint" id="sub-account-hint">Fetched from Canvas after you select an instance.</span>
+      </div>
+      <div class="field">
+        <label for="enrollment_term_id">Enrolment Term *</label>
+        <select name="enrollment_term_id" id="enrollment_term_id" required disabled>
+          <option value="">— Select an instance first —</option>
+        </select>
+        <span class="field-hint" id="term-hint">Fetched from Canvas after you select an instance.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 3: Course Type & Dates ── -->
+  <div class="card">
+    <div class="card-title">Course Type &amp; Dates</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="course_type_id">Course Type *</label>
+        <select name="course_type_id" id="course_type_id" required>
+          <option value="">— Select course type —</option>
+          {% for ct in course_types %}
+          <option value="{{ ct.id }}" data-weeks="{{ ct.duration_weeks }}">
+            {{ ct.name }} ({{ ct.duration_weeks }} weeks)
+          </option>
+          {% endfor %}
+        </select>
+        {% if not course_types %}
+        <span class="field-hint" style="color:var(--warn);">⚠ No course types configured. <a href="{{ url_for('main.admin') }}" style="color:var(--accent);">Add one in Admin →</a></span>
+        {% endif %}
+      </div>
+      <div class="field">
+        <label for="start_date">Start Date *</label>
+        <input type="date" name="start_date" id="start_date" required />
+      </div>
+    </div>
+    <div style="margin-top:1rem; padding:.85rem; background:var(--surface2); border-radius:6px; border:1px solid var(--border);">
+      <div style="font-size:.8rem; color:var(--muted); margin-bottom:.3rem;">Calculated End Date</div>
+      <div id="end-date-display" style="font-size:1rem; font-weight:600; font-family:'DM Mono',monospace; color:var(--accent2);">
+        — select course type &amp; start date —
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 4: Pod Lead ── -->
+  <div class="card">
+    <div class="card-title">Pod Lead Assignment</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="pod_lead_staff_id">Assign Pod Lead</label>
+        <select name="pod_lead_staff_id" id="pod_lead_staff_id">
+          <option value="">— None / assign later —</option>
+          {% for s in staff_list %}
+          <option value="{{ s.id }}">{{ s.name }} ({{ s.email }}){% if not s.canvas_user_id %} ⚠ no Canvas ID{% endif %}</option>
+          {% endfor %}
+        </select>
+        <span class="field-hint">Staff will be enrolled in the new <strong>POD LEAD</strong> section with Teacher role.</span>
+        {% if not staff_list %}
+        <span class="field-hint" style="color:var(--warn);">⚠ No staff records. <a href="{{ url_for('main.admin') }}" style="color:var(--accent);">Add staff in Admin →</a></span>
+        {% endif %}
+      </div>
+      <div class="field">
+        <label for="pod_lead_role">Assign Role</label>
+        <select name="pod_lead_role" id="pod_lead_role">
+          <option value="">— None / assign later —</option>
+          <option value="StudentEnrollment">Student</option>
+          <option value="TeacherEnrollment">Teacher</option>
+          <option value="TaEnrollment">Ta</option>
+          <option value="ObserverEnrollment">Observer</option>
+          <option value="DesignerEnrollment">Designer</option>
+          
+        </select>
+      
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <div style="display:flex; gap:1rem; align-items:center;">
+    <button type="submit" class="btn btn-primary" id="submitBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      Create Course
+    </button>
+    <a href="{{ url_for('main.index') }}" class="btn btn-ghost">Cancel</a>
+    <span id="submit-spinner" style="display:none;"><span class="spinner"></span></span>
+    <span id="submit-label" style="display:none; color:var(--muted); font-size:.85rem;">Provisioning course on Canvas…</span>
+  </div>
+
+</form>
+
+<script>
+  const instanceSelect = document.getElementById('instance_id');
+  const subAccountSelect = document.getElementById('sub_account_id');
+  const termSelect = document.getElementById('enrollment_term_id');
+  const courseTypeSelect = document.getElementById('course_type_id');
+  const startDateInput = document.getElementById('start_date');
+  const endDateDisplay = document.getElementById('end-date-display');
+
+  // ------ Live-load sub-accounts & terms on instance change ------
+  instanceSelect.addEventListener('change', async () => {
+    const id = instanceSelect.value;
+    subAccountSelect.disabled = true;
+    termSelect.disabled = true;
+    subAccountSelect.innerHTML = '<option>Loading…</option>';
+    termSelect.innerHTML = '<option>Loading…</option>';
+    document.getElementById('sub-account-hint').textContent = 'Fetching from Canvas…';
+    document.getElementById('term-hint').textContent = 'Fetching from Canvas…';
+
+    if (!id) return;
+
+    try {
+      const [acctResp, termResp] = await Promise.all([
+        fetch(`/api/canvas/${id}/sub-accounts`),
+        fetch(`/api/canvas/${id}/enrollment-terms`)
+      ]);
+      const accounts = await acctResp.json();
+      const terms = await termResp.json();
+
+      if (accounts.error || terms.error) throw new Error(accounts.error || terms.error);
+
+      subAccountSelect.innerHTML = '<option value="">— Select sub-account —</option>' +
+        accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+      termSelect.innerHTML = '<option value="">— Select term —</option>' +
+        terms.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+      subAccountSelect.disabled = false;
+      termSelect.disabled = false;
+      document.getElementById('sub-account-hint').textContent = `${accounts.length} sub-accounts loaded.`;
+      document.getElementById('term-hint').textContent = `${terms.length} terms loaded.`;
+    } catch (err) {
+      subAccountSelect.innerHTML = '<option value="">Error loading</option>';
+      termSelect.innerHTML = '<option value="">Error loading</option>';
+      document.getElementById('sub-account-hint').textContent = '⚠ ' + err.message;
+    }
+  });
+
+  // ------ Calculate end date ------
+  function updateEndDate() {
+    const sel = courseTypeSelect.selectedOptions[0];
+    const weeks = sel ? parseInt(sel.dataset.weeks) : null;
+    const start = startDateInput.value;
+    if (!weeks || !start) { endDateDisplay.textContent = '— select course type & start date —'; return; }
+    const d = new Date(start);
+    d.setDate(d.getDate() + weeks * 7);
+    endDateDisplay.textContent = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ` (${weeks} weeks)`;
+  }
+  courseTypeSelect.addEventListener('change', updateEndDate);
+  startDateInput.addEventListener('change', updateEndDate);
+
+  // ------ Spinner on submit ------
+  document.getElementById('courseForm').addEventListener('submit', () => {
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('submit-spinner').style.display = 'inline-flex';
+    document.getElementById('submit-label').style.display = 'inline';
+  });
+</script>
+{% endblock %}

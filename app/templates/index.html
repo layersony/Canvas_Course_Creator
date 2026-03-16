@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Canvas Course Creator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p>Provision new Canvas courses and track previously created ones.</p>
+</div>
+
+<div style="display:flex; gap:1rem; margin-bottom:1.5rem;">
+  <a href="{{ url_for('main.create_course') }}" class="btn btn-primary">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Create New Course
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-title">Recent Courses</div>
+  {% if recent_courses %}
+  <table>
+    <thead>
+      <tr>
+        <th>Course Name</th>
+        <th>Reference Code</th>
+        <th>Canvas ID</th>
+        <th>Start</th>
+        <th>End</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in recent_courses %}
+      <tr>
+        <td>{{ c.course_name }}</td>
+        <td><span class="badge badge-blue mono">{{ c.reference_code }}</span></td>
+        <td><span class="badge badge-green mono">{{ c.canvas_course_id }}</span></td>
+        <td>{{ c.start_date.strftime('%d %b %Y') }}</td>
+        <td>{{ c.end_date.strftime('%d %b %Y') }}</td>
+        <td style="color:var(--muted); font-size:.8rem;">{{ c.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--muted); font-size:.9rem; text-align:center; padding:2rem 0;">
+    No courses created yet. <a href="{{ url_for('main.create_course') }}" style="color:var(--accent);">Create your first course →</a>
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

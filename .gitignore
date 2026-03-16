@@ -1,0 +1,5 @@
+env_ccc/
+__pycache__/
+.pyc
+instance/
+flask_session/

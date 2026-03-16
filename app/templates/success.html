@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Course Created — Canvas Course Creator{% endblock %}
+
+{% block content %}
+<div style="max-width:540px; margin:3rem auto; text-align:center;">
+
+  <div style="width:72px; height:72px; border-radius:50%; background:rgba(56,217,169,.12); border:2px solid var(--accent2); display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem; font-size:2rem;">
+    ✓
+  </div>
+
+  <h1 style="font-size:1.6rem; margin-bottom:.5rem;">Course Created!</h1>
+  <p style="color:var(--muted); margin-bottom:2rem;">The course has been fully provisioned on Canvas.</p>
+
+  <!-- Result box -->
+  <div class="card" style="text-align:left;">
+    <div class="card-title">Course Details</div>
+    <div style="display:grid; gap:.85rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.65rem .85rem; background:var(--surface2); border-radius:6px;">
+        <span style="font-size:.82rem; color:var(--muted);">Canvas Course ID</span>
+        <span class="badge badge-green mono" style="font-size:.9rem; cursor:pointer;" onclick="copyText('{{ course_id }}', this)" title="Click to copy">{{ course_id }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.65rem .85rem; background:var(--surface2); border-radius:6px;">
+        <span style="font-size:.82rem; color:var(--muted);">Reference Code</span>
+        <span class="badge badge-blue mono" style="font-size:.9rem; cursor:pointer;" onclick="copyText('{{ reference_code }}', this)" title="Click to copy">{{ reference_code }}</span>
+      </div>
+      {% if record %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.65rem .85rem; background:var(--surface2); border-radius:6px;">
+        <span style="font-size:.82rem; color:var(--muted);">Course Name</span>
+        <span style="font-size:.9rem; font-weight:500;">{{ record.course_name }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.65rem .85rem; background:var(--surface2); border-radius:6px;">
+        <span style="font-size:.82rem; color:var(--muted);">Start Date</span>
+        <span style="font-size:.9rem; font-family:'DM Mono',monospace;">{{ record.start_date.strftime('%d %b %Y') }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.65rem .85rem; background:var(--surface2); border-radius:6px;">
+        <span style="font-size:.82rem; color:var(--muted);">End Date</span>
+        <span style="font-size:.9rem; font-family:'DM Mono',monospace;">{{ record.end_date.strftime('%d %b %Y') }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- What was done -->
+    <div style="margin-top:1.25rem; padding:1rem; background:rgba(56,217,169,.05); border:1px solid rgba(56,217,169,.15); border-radius:6px;">
+      <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--accent2); margin-bottom:.6rem;">Actions completed</div>
+      <ul style="list-style:none; display:grid; gap:.35rem;">
+        {% set steps = [
+          '✓ Course created on Canvas',
+          '✓ Course dates configured (start → end)',
+          '✓ Participation set to Course',
+          '✓ POD LEAD section created',
+          '✓ Blueprint associated & migration triggered',
+          '✓ Course dates re-confirmed after blueprint sync',
+        ] %}
+        {% if record and record.pod_lead %}
+          {% set steps = steps + ['✓ Pod Lead enrolled in POD LEAD section'] %}
+        {% endif %}
+        {% for step in steps %}
+        <li style="font-size:.83rem; color:var(--text);">{{ step }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:1rem; justify-content:center; margin-top:1rem;">
+    <a href="{{ url_for('main.create_course') }}" class="btn btn-primary">Create Another</a>
+    <a href="{{ url_for('main.index') }}" class="btn btn-ghost">Back to Dashboard</a>
+  </div>
+</div>
+
+<script>
+  function copyText(text, el) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = el.textContent;
+      el.textContent = 'Copied!';
+      setTimeout(() => el.textContent = orig, 1500);
+    });
+  }
+</script>
+{% endblock %}
